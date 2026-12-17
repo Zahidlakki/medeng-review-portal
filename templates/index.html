@@ -6,10 +6,29 @@
   <title>MedEng Learn — MCQ Review & False MCQs Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #0f172a; }
-    .pdf-card { background: #ffffff; border: 2px solid #e2e8f0; border-radius: 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
-    .card-verified { background: #dcfce7 !important; border-color: #16a34a !important; box-shadow: 0 4px 14px rgba(22, 163, 74, 0.18) !important; }
-    .card-flagged { background: #fee2e2 !important; border-color: #dc2626 !important; box-shadow: 0 4px 14px rgba(220, 38, 38, 0.18) !important; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .pdf-card {
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .card-verified {
+      background: #dcfce7 !important;
+      border-color: #16a34a !important;
+      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.18) !important;
+    }
+    .card-flagged {
+      background: #fee2e2 !important;
+      border-color: #dc2626 !important;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.18) !important;
+    }
     .opt-correct { background: #ecfdf5; border: 1.5px solid #10b981; color: #065f46; font-weight: 600; }
     .opt-normal { background: #f8fafc; border: 1px solid #e2e8f0; color: #334155; }
     .badge { font-size: 0.72rem; font-weight: 700; padding: 3px 10px; border-radius: 9999px; }
@@ -23,59 +42,90 @@
       100% { transform: scale(1); opacity: 1; }
     }
     .animate-pop { animation: popIn 0.28s ease-out; }
+
+    @media (max-width: 768px) {
+      select, button {
+        min-height: 40px;
+      }
+      select {
+        font-size: 16px !important; /* Prevents iOS auto-zoom on tap */
+      }
+      .pdf-card {
+        border-radius: 12px;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
   <!-- Top Header -->
-  <header class="bg-[#071426] text-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 shadow-md sticky top-0 z-30">
-    <div class="flex items-center gap-4">
+  <header class="bg-[#071426] text-white px-3.5 md:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 md:gap-4 shadow-md sticky top-0 z-30">
+    <!-- Row 1: Brand + Resume/Menu on mobile -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <h1 class="text-xl font-bold tracking-tight flex items-center gap-2">
-          <span class="bg-[#155EEF] px-2.5 py-1 rounded-lg text-sm">MedEng</span>
-          MCQ Review Portal
+        <h1 class="text-base md:text-xl font-bold tracking-tight flex items-center gap-2">
+          <span class="bg-[#155EEF] px-2 py-0.5 md:px-2.5 md:py-1 rounded-lg text-xs md:text-sm">MedEng</span>
+          <span>MCQ Review Portal</span>
         </h1>
-        <p class="text-xs text-slate-300 mt-0.5">Live PostgreSQL (<span id="dbStatus" class="text-emerald-400 font-semibold">Checking...</span>)</p>
+        <p class="text-[11px] md:text-xs text-slate-300 mt-0.5">Live PostgreSQL (<span id="dbStatus" class="text-emerald-400 font-semibold">Checking...</span>)</p>
       </div>
 
-      <!-- Main Section Switcher -->
-      <div class="flex items-center gap-1.5 bg-slate-900/70 p-1 rounded-xl border border-slate-700/70">
-        <button id="tabReviewBtn" onclick="switchView('review')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition nav-tab-active">
-          Review Chapters
+      <div class="flex items-center gap-2 lg:hidden">
+        <button id="mobileMenuBtn" onclick="toggleMobileSidebar()" class="bg-slate-800 border border-slate-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+          <span>☰ Chapters</span>
         </button>
-        <button id="tabFalseBtn" onclick="switchView('false')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition nav-tab-inactive flex items-center gap-1.5">
-          <span>✕ False / Flagged MCQs</span>
-          <span id="navFlaggedBadge" class="bg-red-600 text-white px-1.5 py-0.5 rounded-full text-[10px]">0</span>
+        <button onclick="resumeLast()" class="bg-[#155EEF] hover:bg-blue-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+          Resume
         </button>
       </div>
+    </div>
+
+    <!-- Main Section Switcher -->
+    <div class="grid grid-cols-2 lg:flex items-center gap-1.5 bg-slate-900/70 p-1 rounded-xl border border-slate-700/70 w-full lg:w-auto">
+      <button id="tabReviewBtn" onclick="switchView('review')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition nav-tab-active text-center">
+        Review Chapters
+      </button>
+      <button id="tabFalseBtn" onclick="switchView('false')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition nav-tab-inactive flex items-center justify-center gap-1.5">
+        <span>✕ False / Flagged</span>
+        <span id="navFlaggedBadge" class="bg-red-600 text-white px-1.5 py-0.5 rounded-full text-[10px]">0</span>
+      </button>
     </div>
 
     <!-- Live Global Counter Bar -->
-    <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
-      <div class="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg">
-        Total: <span id="globalTotal" class="text-white">0</span>
+    <div class="grid grid-cols-4 lg:flex items-center gap-1.5 md:gap-2 text-[10px] sm:text-xs font-semibold text-center">
+      <div class="bg-slate-800 border border-slate-700 px-2 md:px-3 py-1 md:py-1.5 rounded-lg">
+        <span class="hidden sm:inline">Total: </span><span class="sm:hidden">All: </span><span id="globalTotal" class="text-white">0</span>
       </div>
-      <div class="bg-emerald-950 border border-emerald-700 text-emerald-300 px-3 py-1.5 rounded-lg">
-        ✓ Verified: <span id="globalVerified">0</span>
+      <div class="bg-emerald-950 border border-emerald-700 text-emerald-300 px-2 md:px-3 py-1 md:py-1.5 rounded-lg">
+        ✓ <span class="hidden sm:inline">Verified: </span><span id="globalVerified">0</span>
       </div>
-      <div class="bg-red-950 border border-red-700 text-red-300 px-3 py-1.5 rounded-lg">
-        ✕ Flagged: <span id="globalFlagged">0</span>
+      <div class="bg-red-950 border border-red-700 text-red-300 px-2 md:px-3 py-1 md:py-1.5 rounded-lg">
+        ✕ <span class="hidden sm:inline">Flagged: </span><span id="globalFlagged">0</span>
       </div>
-      <div class="bg-amber-950 border border-amber-700 text-amber-300 px-3 py-1.5 rounded-lg">
-        Pending: <span id="globalPending">0</span>
+      <div class="bg-amber-950 border border-amber-700 text-amber-300 px-2 md:px-3 py-1 md:py-1.5 rounded-lg">
+        ⏳ <span class="hidden sm:inline">Pending: </span><span id="globalPending">0</span>
       </div>
     </div>
 
-    <div class="flex items-center gap-2">
+    <div class="hidden lg:flex items-center gap-2">
       <button onclick="resumeLast()" class="bg-[#155EEF] hover:bg-blue-600 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition">
         Resume Last
       </button>
     </div>
   </header>
 
+  <!-- Mobile Drawer Overlay -->
+  <div id="sidebarOverlay" onclick="closeMobileSidebar()" class="fixed inset-0 bg-slate-900/50 z-40 hidden md:hidden"></div>
+
   <!-- VIEW 1: REVIEW CHAPTERS -->
-  <div id="reviewView" class="flex flex-1 max-w-[1440px] w-full mx-auto">
-    <aside class="w-80 bg-white border-r border-slate-200 p-4 flex flex-col gap-4 shrink-0 overflow-y-auto h-[calc(100vh-76px)] sticky top-[76px]">
+  <div id="reviewView" class="flex flex-1 max-w-[1440px] w-full mx-auto relative">
+    <!-- Sidebar (Slide-out drawer on mobile, fixed sticky on desktop) -->
+    <aside id="chapterSidebar" class="fixed md:sticky top-0 md:top-[76px] left-0 z-50 md:z-10 w-[85vw] max-w-xs md:w-80 bg-white border-r border-slate-200 p-4 flex flex-col gap-4 shrink-0 overflow-y-auto h-full md:h-[calc(100vh-76px)] transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-out shadow-2xl md:shadow-none">
+      <div class="flex items-center justify-between md:hidden pb-2 border-b border-slate-200">
+        <span class="text-sm font-bold text-slate-900">Select Subject & Chapter</span>
+        <button onclick="closeMobileSidebar()" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">✕ Close</button>
+      </div>
+
       <div>
         <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">1. Select Subject</label>
         <select id="subjectSelect" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#155EEF]"></select>
@@ -88,47 +138,47 @@
 
       <div class="flex-1">
         <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">3. Select Chapter</label>
-        <div id="chapterList" class="space-y-1.5"></div>
+        <div id="chapterList" class="space-y-1.5 pb-6"></div>
       </div>
     </aside>
 
-    <main class="flex-1 p-6 md:p-8 overflow-y-auto">
-      <div id="chapterHeader" class="pdf-card p-5 mb-6">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p id="headerMeta" class="text-xs font-semibold uppercase tracking-wider text-[#155EEF]">Select a chapter from the left</p>
-            <h2 id="headerTitle" class="text-2xl font-bold text-slate-900 mt-0.5">MedEng Learn Question Bank</h2>
+    <main class="flex-1 p-3.5 sm:p-5 md:p-8 overflow-y-auto w-full min-w-0">
+      <div id="chapterHeader" class="pdf-card p-4 md:p-5 mb-4 md:mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="min-w-0">
+            <p id="headerMeta" class="text-[11px] md:text-xs font-semibold uppercase tracking-wider text-[#155EEF]">Tap ☰ Chapters to choose a chapter</p>
+            <h2 id="headerTitle" class="text-lg sm:text-xl md:text-2xl font-bold text-slate-900 mt-0.5 break-words">MedEng Learn Question Bank</h2>
           </div>
-          <div id="paginationTop" class="flex items-center gap-2"></div>
+          <div id="paginationTop" class="flex flex-wrap items-center gap-2"></div>
         </div>
 
-        <div id="chapterStatsBar" class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3 text-xs font-semibold hidden">
-          <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700">Chapter Total: <strong id="chTotal">0</strong></span>
-          <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">✓ Correct / Verified: <strong id="chVerified">0</strong></span>
-          <span class="px-3 py-1 rounded-full bg-red-100 text-red-800">✕ Flagged / Wrong: <strong id="chFlagged">0</strong></span>
-          <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800">⏳ Pending: <strong id="chPending">0</strong></span>
+        <div id="chapterStatsBar" class="mt-3.5 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 text-[11px] md:text-xs font-semibold hidden">
+          <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">Total: <strong id="chTotal">0</strong></span>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">✓ Verified: <strong id="chVerified">0</strong></span>
+          <span class="px-2.5 py-1 rounded-full bg-red-100 text-red-800">✕ Flagged: <strong id="chFlagged">0</strong></span>
+          <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">⏳ Pending: <strong id="chPending">0</strong></span>
         </div>
       </div>
 
-      <div id="mcqContainer" class="space-y-5">
-        <div class="pdf-card p-10 text-center text-slate-500">
+      <div id="mcqContainer" class="space-y-4 md:space-y-5">
+        <div class="pdf-card p-8 md:p-10 text-center text-slate-500 text-sm">
           Loading catalog directly from your PostgreSQL database...
         </div>
       </div>
 
-      <div id="paginationBottom" class="mt-8 flex items-center justify-center gap-3"></div>
+      <div id="paginationBottom" class="mt-6 md:mt-8 flex flex-wrap items-center justify-center gap-2 md:gap-3 pb-6"></div>
     </main>
   </div>
 
   <!-- VIEW 2: DEDICATED FALSE / FLAGGED MCQs SECTION -->
-  <div id="falseView" class="hidden flex-1 max-w-[1440px] w-full mx-auto p-6 md:p-8 flex-col gap-6">
-    <div class="pdf-card p-5">
-      <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+  <div id="falseView" class="hidden flex-1 max-w-[1440px] w-full mx-auto p-3.5 sm:p-5 md:p-8 flex-col gap-4 md:gap-6">
+    <div class="pdf-card p-4 md:p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <div>
-          <h2 class="text-2xl font-bold text-red-900">False / Flagged MCQs Center</h2>
-          <p class="text-sm text-slate-600 mt-0.5">All flagged questions grouped by <strong>Subject</strong> and <strong>Chapter</strong>. You can review or re-mark any MCQ right here.</p>
+          <h2 class="text-xl md:text-2xl font-bold text-red-900">False / Flagged MCQs Center</h2>
+          <p class="text-xs md:text-sm text-slate-600 mt-0.5">All flagged questions grouped by <strong>Subject</strong> and <strong>Chapter</strong>. You can review or re-mark any MCQ right here.</p>
         </div>
-        <button onclick="loadFalseSection()" class="bg-[#071426] hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+        <button onclick="loadFalseSection()" class="bg-[#071426] hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-lg transition self-start sm:self-auto">
           ↻ Refresh List
         </button>
       </div>
@@ -136,8 +186,8 @@
       <div id="falseSubjectTabs" class="flex flex-wrap items-center gap-2"></div>
     </div>
 
-    <div id="falseContent" class="space-y-6">
-      <div class="pdf-card p-10 text-center text-slate-500">Click refresh or select a subject above to load flagged MCQs.</div>
+    <div id="falseContent" class="space-y-4 md:space-y-6 pb-6">
+      <div class="pdf-card p-8 md:p-10 text-center text-slate-500 text-sm">Click refresh or select a subject above to load flagged MCQs.</div>
     </div>
   </div>
 
@@ -146,25 +196,47 @@
     let current = { subject: "", book_title: "", chapter_number: "", chapter_name: "", page: 1 };
     let selectedFalseSubject = "";
 
+    function toggleMobileSidebar() {
+      const sb = document.getElementById("chapterSidebar");
+      const ov = document.getElementById("sidebarOverlay");
+      const isOpen = !sb.classList.contains("-translate-x-full");
+      if (isOpen) {
+        closeMobileSidebar();
+      } else {
+        sb.classList.remove("-translate-x-full");
+        ov.classList.remove("hidden");
+      }
+    }
+
+    function closeMobileSidebar() {
+      document.getElementById("chapterSidebar").classList.add("-translate-x-full");
+      document.getElementById("sidebarOverlay").classList.add("hidden");
+    }
+
     function switchView(view) {
       const rev = document.getElementById("reviewView");
       const fls = document.getElementById("falseView");
       const bRev = document.getElementById("tabReviewBtn");
       const bFls = document.getElementById("tabFalseBtn");
+      const mBtn = document.getElementById("mobileMenuBtn");
+
+      closeMobileSidebar();
 
       if (view === "false") {
         rev.classList.add("hidden");
         fls.classList.remove("hidden");
         fls.classList.add("flex");
-        bRev.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition nav-tab-inactive";
-        bFls.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition nav-tab-active flex items-center gap-1.5";
+        if (mBtn) mBtn.classList.add("hidden");
+        bRev.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition nav-tab-inactive text-center";
+        bFls.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition nav-tab-active flex items-center justify-center gap-1.5";
         loadFalseSection(selectedFalseSubject);
       } else {
         fls.classList.add("hidden");
         fls.classList.remove("flex");
         rev.classList.remove("hidden");
-        bRev.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition nav-tab-active";
-        bFls.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition nav-tab-inactive flex items-center gap-1.5";
+        if (mBtn) mBtn.classList.remove("hidden");
+        bRev.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition nav-tab-active text-center";
+        bFls.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition nav-tab-inactive flex items-center justify-center gap-1.5";
       }
     }
 
@@ -197,10 +269,10 @@
         statusEl.textContent = "Disconnected";
         statusEl.className = "text-red-400 font-semibold";
         document.getElementById("mcqContainer").innerHTML =
-          `<div class="pdf-card p-8 border-red-300 bg-red-50 text-red-800">
+          `<div class="pdf-card p-6 md:p-8 border-red-300 bg-red-50 text-red-800">
             <h3 class="font-bold text-lg mb-2">Could not connect to PostgreSQL</h3>
             <p class="text-sm mb-2">${err.message}</p>
-            <p class="text-xs text-red-700">Check your <code>.env</code> file password and make sure PostgreSQL service is running.</p>
+            <p class="text-xs text-red-700">Check your environment variables and make sure PostgreSQL is running.</p>
           </div>`;
       }
     }
@@ -247,7 +319,7 @@
     }
 
     function escapeAttr(str) {
-      return String(str).replace(/'/g, "\'");
+      return String(str).replace(/'/g, "\\'");
     }
 
     function updateChapterStatsUI(stats) {
@@ -267,13 +339,14 @@
     }
 
     async function selectChapter(subject, book, chNum, chName, page = 1) {
+      closeMobileSidebar();
       current = { subject, book_title: book, chapter_number: chNum, chapter_name: chName, page };
       localStorage.setItem("medeng_last_pos", JSON.stringify(current));
       renderChapters(subject, book);
 
       document.getElementById("headerMeta").textContent = `${subject}  •  ${book}  •  Chapter ${chNum}`;
       document.getElementById("headerTitle").textContent = chName;
-      document.getElementById("mcqContainer").innerHTML = `<div class="pdf-card p-10 text-center text-slate-500">Loading MCQs from database...</div>`;
+      document.getElementById("mcqContainer").innerHTML = `<div class="pdf-card p-8 md:p-10 text-center text-slate-500 text-sm">Loading MCQs from database...</div>`;
 
       const params = new URLSearchParams({ subject, book_title: book, chapter_number: chNum, page, per_page: 25 });
       const res = await fetch("/api/mcqs?" + params.toString());
@@ -318,31 +391,31 @@
         ];
 
         const btnOkClass = isVerified
-          ? "px-5 py-2 rounded-full text-xs font-extrabold transition-all duration-200 shadow-lg bg-emerald-700 text-white ring-4 ring-emerald-300 scale-105"
-          : "px-4 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 bg-white border-2 border-emerald-600 text-emerald-700 hover:bg-emerald-50";
+          ? "flex-1 sm:flex-none px-4 md:px-5 py-2 rounded-full text-xs font-extrabold transition-all duration-200 shadow-lg bg-emerald-700 text-white ring-2 md:ring-4 ring-emerald-300"
+          : "flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200 bg-white border-2 border-emerald-600 text-emerald-700 hover:bg-emerald-50";
 
         const btnFlClass = isFlagged
-          ? "px-5 py-2 rounded-full text-xs font-extrabold transition-all duration-200 shadow-lg bg-red-700 text-white ring-4 ring-red-300 scale-105"
-          : "px-4 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 bg-white border-2 border-red-600 text-red-700 hover:bg-red-50";
+          ? "flex-1 sm:flex-none px-4 md:px-5 py-2 rounded-full text-xs font-extrabold transition-all duration-200 shadow-lg bg-red-700 text-white ring-2 md:ring-4 ring-red-300"
+          : "flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200 bg-white border-2 border-red-600 text-red-700 hover:bg-red-50";
 
         return `
-          <article class="pdf-card p-6 ${cardStateClass}" id="card-${q.question_id}">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-300/60">
-              <div class="flex items-center gap-2 flex-wrap">
+          <article class="pdf-card p-4 md:p-6 ${cardStateClass}" id="card-${q.question_id}">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3.5 border-b border-slate-300/60">
+              <div class="flex items-center gap-1.5 md:gap-2 flex-wrap">
                 <span class="bg-[#071426] text-white text-xs font-bold px-2.5 py-1 rounded">Q${serial}</span>
-                <span class="text-xs font-mono text-slate-500">${q.question_id}</span>
+                <span class="text-[11px] font-mono text-slate-500">${q.question_id}</span>
                 <span class="badge bg-blue-50 text-blue-700">${q.topic || "General"}</span>
                 <span class="badge bg-amber-50 text-amber-800">${q.difficulty || "Medium"}</span>
-                ${q.source_page ? `<span class="text-xs text-slate-500">Page ${q.source_page}</span>` : ""}
+                ${q.source_page ? `<span class="text-[11px] text-slate-500">Page ${q.source_page}</span>` : ""}
               </div>
               <div id="badge-${q.question_id}">${statusBadge}</div>
             </div>
 
-            <p class="text-[17px] leading-relaxed font-medium text-slate-900 mb-4">${q.question_text}</p>
+            <p class="text-[15.5px] md:text-[17px] leading-relaxed font-medium text-slate-900 mb-3.5 md:mb-4 break-words">${q.question_text}</p>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 mb-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-2.5 mb-3.5 md:mb-4">
               ${opts.map(o => `
-                <div class="px-3.5 py-2.5 rounded-lg text-sm flex items-start gap-2 ${corr === o.key ? 'opt-correct' : 'opt-normal'}">
+                <div class="px-3 md:px-3.5 py-2.5 rounded-lg text-sm flex items-start gap-2 break-words ${corr === o.key ? 'opt-correct' : 'opt-normal'}">
                   <span class="font-bold shrink-0">${o.key}.</span>
                   <span>${o.val || ""}</span>
                 </div>
@@ -350,15 +423,15 @@
             </div>
 
             ${q.explanation ? `
-              <div class="bg-white/85 border border-slate-200 rounded-lg p-3.5 text-sm text-slate-700 mb-4">
+              <div class="bg-white/85 border border-slate-200 rounded-lg p-3 md:p-3.5 text-xs md:text-sm text-slate-700 mb-3.5 md:mb-4 break-words">
                 <strong class="text-slate-900">Explanation:</strong> ${q.explanation}
               </div>` : ""}
 
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 md:gap-3 pt-2">
               <div class="text-xs text-slate-600">
                 Correct Option: <strong class="text-emerald-700">${corr}</strong> (${q.correct_answer || ""})
               </div>
-              <div class="flex items-center gap-2.5">
+              <div class="flex items-center gap-2 w-full sm:w-auto">
                 <button id="btn-ok-${q.question_id}" onclick="markReview('${q.question_id}','Verified')" class="${btnOkClass}">
                   ${isVerified ? '✓ DONE (VERIFIED)' : '✓ Mark Correct'}
                 </button>
@@ -375,10 +448,10 @@
     function renderPagination(pag) {
       const html = `
         <button ${pag.page <= 1 ? "disabled" : ""} onclick="selectChapter('${escapeAttr(current.subject)}','${escapeAttr(current.book_title)}','${escapeAttr(current.chapter_number)}','${escapeAttr(current.chapter_name)}',${pag.page - 1})"
-          class="px-3 py-1.5 rounded-lg border text-sm font-medium bg-white disabled:opacity-40 hover:bg-slate-50">Prev</button>
-        <span class="text-xs font-semibold text-slate-600">Page ${pag.page} / ${pag.total_pages} (${pag.total} MCQs)</span>
+          class="px-3.5 py-1.5 rounded-lg border text-xs md:text-sm font-medium bg-white disabled:opacity-40 hover:bg-slate-50">Prev</button>
+        <span class="text-xs font-semibold text-slate-600">Page ${pag.page} / ${pag.total_pages} (${pag.total})</span>
         <button ${pag.page >= pag.total_pages ? "disabled" : ""} onclick="selectChapter('${escapeAttr(current.subject)}','${escapeAttr(current.book_title)}','${escapeAttr(current.chapter_number)}','${escapeAttr(current.chapter_name)}',${pag.page + 1})"
-          class="px-3 py-1.5 rounded-lg border text-sm font-medium bg-white disabled:opacity-40 hover:bg-slate-50">Next</button>
+          class="px-3.5 py-1.5 rounded-lg border text-xs md:text-sm font-medium bg-white disabled:opacity-40 hover:bg-slate-50">Next</button>
       `;
       document.getElementById("paginationTop").innerHTML = html;
       document.getElementById("paginationBottom").innerHTML = html;
@@ -411,23 +484,23 @@
 
         if (card) {
           card.classList.remove("card-verified", "card-flagged", "animate-pop");
-          void card.offsetWidth; // trigger reflow for animation
+          void card.offsetWidth;
           card.classList.add("animate-pop");
 
           if (status === "Verified") {
             card.classList.add("card-verified");
             badge.innerHTML = `<span class="badge bg-emerald-600 text-white animate-pop">✓ CORRECT / DONE</span>`;
             btnOk.textContent = "✓ DONE (VERIFIED)";
-            btnOk.className = "px-5 py-2 rounded-full text-xs font-extrabold transition-all duration-200 shadow-lg bg-emerald-700 text-white ring-4 ring-emerald-300 scale-105 animate-pop";
+            btnOk.className = "flex-1 sm:flex-none px-4 md:px-5 py-2 rounded-full text-xs font-extrabold transition-all duration-200 shadow-lg bg-emerald-700 text-white ring-2 md:ring-4 ring-emerald-300 animate-pop";
             btnFl.textContent = "✕ Flag Error";
-            btnFl.className = "px-4 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 bg-white border-2 border-red-600 text-red-700 hover:bg-red-50";
+            btnFl.className = "flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200 bg-white border-2 border-red-600 text-red-700 hover:bg-red-50";
           } else {
             card.classList.add("card-flagged");
             badge.innerHTML = `<span class="badge bg-red-600 text-white animate-pop">✕ FLAGGED ERROR</span>`;
             btnFl.textContent = "✕ FLAGGED ERROR";
-            btnFl.className = "px-5 py-2 rounded-full text-xs font-extrabold transition-all duration-200 shadow-lg bg-red-700 text-white ring-4 ring-red-300 scale-105 animate-pop";
+            btnFl.className = "flex-1 sm:flex-none px-4 md:px-5 py-2 rounded-full text-xs font-extrabold transition-all duration-200 shadow-lg bg-red-700 text-white ring-2 md:ring-4 ring-red-300 animate-pop";
             btnOk.textContent = "✓ Mark Correct";
-            btnOk.className = "px-4 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 bg-white border-2 border-emerald-600 text-emerald-700 hover:bg-emerald-50";
+            btnOk.className = "flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200 bg-white border-2 border-emerald-600 text-emerald-700 hover:bg-emerald-50";
           }
         }
 
@@ -442,7 +515,7 @@
       selectedFalseSubject = subjectFilter;
       const tabsEl = document.getElementById("falseSubjectTabs");
       const contentEl = document.getElementById("falseContent");
-      contentEl.innerHTML = `<div class="pdf-card p-10 text-center text-slate-500">Loading flagged MCQs from PostgreSQL...</div>`;
+      contentEl.innerHTML = `<div class="pdf-card p-8 md:p-10 text-center text-slate-500 text-sm">Loading flagged MCQs from PostgreSQL...</div>`;
 
       const qs = subjectFilter ? `?subject=${encodeURIComponent(subjectFilter)}` : "";
       const res = await fetch("/api/flagged" + qs);
@@ -466,7 +539,7 @@
       tabsEl.innerHTML = tabs.join("");
 
       if (!json.data.length) {
-        contentEl.innerHTML = `<div class="pdf-card p-10 text-center text-emerald-700 font-semibold">🎉 No false / flagged MCQs found! Counter is 0.</div>`;
+        contentEl.innerHTML = `<div class="pdf-card p-8 md:p-10 text-center text-emerald-700 font-semibold">🎉 No false / flagged MCQs found! Counter is 0.</div>`;
         return;
       }
 
@@ -481,38 +554,36 @@
         const [subj, book, chNum, chName] = key.split("|||");
         return `
           <section class="pdf-card overflow-hidden border-red-200">
-            <div class="bg-red-50 px-5 py-3.5 border-b border-red-200 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <span class="text-xs font-bold uppercase tracking-wider text-red-700">${subj}  •  ${book}</span>
-                <h3 class="text-lg font-bold text-slate-900">Chapter ${chNum}: ${chName}</h3>
+            <div class="bg-red-50 px-4 md:px-5 py-3 border-b border-red-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-red-700">${subj}  •  ${book}</span>
+                <h3 class="text-base md:text-lg font-bold text-slate-900 break-words">Chapter ${chNum}: ${chName}</h3>
               </div>
-              <span class="bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full">${items.length} False MCQs</span>
+              <span class="bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full shrink-0">${items.length} False MCQs</span>
             </div>
             <div class="divide-y divide-red-100">
               ${items.map((q, i) => `
-                <div class="p-5 bg-white hover:bg-red-50/30 transition">
-                  <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <div class="flex items-center gap-2 flex-wrap">
+                <div class="p-4 md:p-5 bg-white hover:bg-red-50/30 transition">
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                    <div class="flex items-center gap-1.5 md:gap-2 flex-wrap">
                       <span class="bg-red-700 text-white text-xs font-bold px-2 py-0.5 rounded">#${i + 1}</span>
-                      <span class="text-xs font-mono text-slate-500">${q.question_id}</span>
+                      <span class="text-[11px] font-mono text-slate-500">${q.question_id}</span>
                       ${q.topic ? `<span class="badge bg-blue-50 text-blue-700">${q.topic}</span>` : ""}
-                      ${q.source_page ? `<span class="text-xs text-slate-400">Page ${q.source_page}</span>` : ""}
+                      ${q.source_page ? `<span class="text-[11px] text-slate-400">Page ${q.source_page}</span>` : ""}
                     </div>
-                    <div class="flex items-center gap-2">
-                      <button onclick="markReview('${q.question_id}','Verified','${escapeAttr(q.subject)}','${escapeAttr(q.book_title)}','${escapeAttr(q.chapter_number)}',true)"
-                        class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow">
-                        ✓ Move to Verified
-                      </button>
-                    </div>
+                    <button onclick="markReview('${q.question_id}','Verified','${escapeAttr(q.subject)}','${escapeAttr(q.book_title)}','${escapeAttr(q.chapter_number)}',true)"
+                      class="w-full sm:w-auto px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow">
+                      ✓ Move to Verified
+                    </button>
                   </div>
-                  <p class="text-[16px] font-medium text-slate-900 mb-3">${q.question_text}</p>
+                  <p class="text-[15px] md:text-[16px] font-medium text-slate-900 mb-3 break-words">${q.question_text}</p>
                   <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm mb-2">
-                    <div class="px-3 py-1.5 rounded border ${(q.correct_option||'').toUpperCase()==='A' ? 'opt-correct' : 'opt-normal'}"><strong>A.</strong> ${q.option_a||''}</div>
-                    <div class="px-3 py-1.5 rounded border ${(q.correct_option||'').toUpperCase()==='B' ? 'opt-correct' : 'opt-normal'}"><strong>B.</strong> ${q.option_b||''}</div>
-                    <div class="px-3 py-1.5 rounded border ${(q.correct_option||'').toUpperCase()==='C' ? 'opt-correct' : 'opt-normal'}"><strong>C.</strong> ${q.option_c||''}</div>
-                    <div class="px-3 py-1.5 rounded border ${(q.correct_option||'').toUpperCase()==='D' ? 'opt-correct' : 'opt-normal'}"><strong>D.</strong> ${q.option_d||''}</div>
+                    <div class="px-3 py-2 rounded border break-words ${(q.correct_option||'').toUpperCase()==='A' ? 'opt-correct' : 'opt-normal'}"><strong>A.</strong> ${q.option_a||''}</div>
+                    <div class="px-3 py-2 rounded border break-words ${(q.correct_option||'').toUpperCase()==='B' ? 'opt-correct' : 'opt-normal'}"><strong>B.</strong> ${q.option_b||''}</div>
+                    <div class="px-3 py-2 rounded border break-words ${(q.correct_option||'').toUpperCase()==='C' ? 'opt-correct' : 'opt-normal'}"><strong>C.</strong> ${q.option_c||''}</div>
+                    <div class="px-3 py-2 rounded border break-words ${(q.correct_option||'').toUpperCase()==='D' ? 'opt-correct' : 'opt-normal'}"><strong>D.</strong> ${q.option_d||''}</div>
                   </div>
-                  ${q.explanation ? `<p class="text-xs text-slate-600 mt-2"><strong>Explanation:</strong> ${q.explanation}</p>` : ""}
+                  ${q.explanation ? `<p class="text-xs text-slate-600 mt-2 break-words"><strong>Explanation:</strong> ${q.explanation}</p>` : ""}
                 </div>
               `).join("")}
             </div>
@@ -538,3 +609,6 @@
   </script>
 </body>
 </html>
+
+
+
