@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedEng Learn — MCQ Review & False MCQs Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #0f172a; }
+    .pdf-card { background: #ffffff; border: 2px solid #e2e8f0; border-radius: 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+    .card-verified { background: #dcfce7 !important; border-color: #16a34a !important; box-shadow: 0 4px 14px rgba(22, 163, 74, 0.18) !important; }
+    .card-flagged { background: #fee2e2 !important; border-color: #dc2626 !important; box-shadow: 0 4px 14px rgba(220, 38, 38, 0.18) !important; }
+    .opt-correct { background: #ecfdf5; border: 1.5px solid #10b981; color: #065f46; font-weight: 600; }
+    .opt-normal { background: #f8fafc; border: 1px solid #e2e8f0; color: #334155; }
+    .badge { font-size: 0.72rem; font-weight: 700; padding: 3px 10px; border-radius: 9999px; }
+    .nav-tab-active { background: #155EEF; color: #ffffff; }
+    .nav-tab-inactive { background: rgba(255,255,255,0.08); color: #cbd5e1; }
+    .nav-tab-inactive:hover { background: rgba(255,255,255,0.16); color: #ffffff; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0.7; }
+      50% { transform: scale(1.06); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.28s ease-out; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-[#071426] text-white px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 shadow-md sticky top-0 z-30">
+    <div class="flex items-center gap-4">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight flex items-center gap-2">
+          <span class="bg-[#155EEF] px-2.5 py-1 rounded-lg text-sm">MedEng</span>
+          MCQ Review Portal
+        </h1>
+        <p class="text-xs text-slate-300 mt-0.5">Live PostgreSQL (<span id="dbStatus" class="text-emerald-400 font-semibold">Checking...</span>)</p>
+      </div>
+
+      <!-- Main Section Switcher -->
+      <div class="flex items-center gap-1.5 bg-slate-900/70 p-1 rounded-xl border border-slate-700/70">
+        <button id="tabReviewBtn" onclick="switchView('review')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition nav-tab-active">
+          Review Chapters
+        </button>
+        <button id="tabFalseBtn" onclick="switchView('false')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition nav-tab-inactive flex items-center gap-1.5">
+          <span>✕ False / Flagged MCQs</span>
+          <span id="navFlaggedBadge" class="bg-red-600 text-white px-1.5 py-0.5 rounded-full text-[10px]">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Global Counter Bar -->
+    <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+      <div class="bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg">
+        Total: <span id="globalTotal" class="text-white">0</span>
+      </div>
+      <div class="bg-emerald-950 border border-emerald-700 text-emerald-300 px-3 py-1.5 rounded-lg">
+        ✓ Verified: <span id="globalVerified">0</span>
+      </div>
+      <div class="bg-red-950 border border-red-700 text-red-300 px-3 py-1.5 rounded-lg">
+        ✕ Flagged: <span id="globalFlagged">0</span>
+      </div>
+      <div class="bg-amber-950 border border-amber-700 text-amber-300 px-3 py-1.5 rounded-lg">
+        Pending: <span id="globalPending">0</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button onclick="resumeLast()" class="bg-[#155EEF] hover:bg-blue-600 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition">
+        Resume Last
+      </button>
+    </div>
+  </header>
+
+  <!-- VIEW 1: REVIEW CHAPTERS -->
+  <div id="reviewView" class="flex flex-1 max-w-[1440px] w-full mx-auto">
+    <aside class="w-80 bg-white border-r border-slate-200 p-4 flex flex-col gap-4 shrink-0 overflow-y-auto h-[calc(100vh-76px)] sticky top-[76px]">
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">1. Select Subject</label>
+        <select id="subjectSelect" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#155EEF]"></select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">2. Select Book / Year</label>
+        <select id="bookSelect" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#155EEF]"></select>
+      </div>
+
+      <div class="flex-1">
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">3. Select Chapter</label>
+        <div id="chapterList" class="space-y-1.5"></div>
+      </div>
+    </aside>
+
+    <main class="flex-1 p-6 md:p-8 overflow-y-auto">
+      <div id="chapterHeader" class="pdf-card p-5 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p id="headerMeta" class="text-xs font-semibold uppercase tracking-wider text-[#155EEF]">Select a chapter from the left</p>
+            <h2 id="headerTitle" class="text-2xl font-bold text-slate-900 mt-0.5">MedEng Learn Question Bank</h2>
+          </div>
+          <div id="paginationTop" class="flex items-center gap-2"></div>
+        </div>
+
+        <div id="chapterStatsBar" class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3 text-xs font-semibold hidden">
+          <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700">Chapter Total: <strong id="chTotal">0</strong></span>
+          <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">✓ Correct / Verified: <strong id="chVerified">0</strong></span>
+          <span class="px-3 py-1 rounded-full bg-red-100 text-red-800">✕ Flagged / Wrong: <strong id="chFlagged">0</strong></span>
+          <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800">⏳ Pending: <strong id="chPending">0</strong></span>
+        </div>
+      </div>
+
+      <div id="mcqContainer" class="space-y-5">
+        <div class="pdf-card p-10 text-center text-slate-500">
+          Loading catalog directly from your PostgreSQL database...
+        </div>
+      </div>
+
+      <div id="paginationBottom" class="mt-8 flex items-center justify-center gap-3"></div>
+    </main>
+  </div>
+
+  <!-- VIEW 2: DEDICATED FALSE / FLAGGED MCQs SECTION -->
+  <div id="falseView" class="hidden flex-1 max-w-[1440px] w-full mx-auto p-6 md:p-8 flex-col gap-6">
+    <div class="pdf-card p-5">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+        <div>
+          <h2 class="text-2xl font-bold text-red-900">False / Flagged MCQs Center</h2>
+          <p class="text-sm text-slate-600 mt-0.5">All flagged questions grouped by <strong>Subject</strong> and <strong>Chapter</strong>. You can review or re-mark any MCQ right here.</p>
+        </div>
+        <button onclick="loadFalseSection()" class="bg-[#071426] hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+          ↻ Refresh List
+        </button>
+      </div>
+
+      <div id="falseSubjectTabs" class="flex flex-wrap items-center gap-2"></div>
+    </div>
+
+    <div id="falseContent" class="space-y-6">
+      <div class="pdf-card p-10 text-center text-slate-500">Click refresh or select a subject above to load flagged MCQs.</div>
+    </div>
+  </div>
+
+  <script>
+    let catalog = [];
+    let current = { subject: "", book_title: "", chapter_number: "", chapter_name: "", page: 1 };
+    let selectedFalseSubject = "";
+
+    function switchView(view) {
+      const rev = document.getElementById("reviewView");
+      const fls = document.getElementById("falseView");
+      const bRev = document.getElementById("tabReviewBtn");
+      const bFls = document.getElementById("tabFalseBtn");
+
+      if (view === "false") {
+        rev.classList.add("hidden");
+        fls.classList.remove("hidden");
+        fls.classList.add("flex");
+        bRev.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition nav-tab-inactive";
+        bFls.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition nav-tab-active flex items-center gap-1.5";
+        loadFalseSection(selectedFalseSubject);
+      } else {
+        fls.classList.add("hidden");
+        fls.classList.remove("flex");
+        rev.classList.remove("hidden");
+        bRev.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition nav-tab-active";
+        bFls.className = "px-3.5 py-1.5 rounded-lg text-xs font-bold transition nav-tab-inactive flex items-center gap-1.5";
+      }
+    }
+
+    async function loadGlobalSummary() {
+      try {
+        const res = await fetch("/api/summary");
+        const json = await res.json();
+        if (json.ok) {
+          document.getElementById("globalTotal").textContent = json.total;
+          document.getElementById("globalVerified").textContent = json.verified;
+          document.getElementById("globalFlagged").textContent = json.flagged;
+          document.getElementById("globalPending").textContent = json.pending;
+          document.getElementById("navFlaggedBadge").textContent = json.flagged;
+        }
+      } catch (e) {}
+    }
+
+    async function loadCatalog() {
+      const statusEl = document.getElementById("dbStatus");
+      try {
+        const res = await fetch("/api/catalog");
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || "Database error");
+        catalog = json.data;
+        statusEl.textContent = "Connected (" + catalog.length + " chapters)";
+        statusEl.className = "text-emerald-400 font-semibold";
+        populateSubjects();
+        loadGlobalSummary();
+      } catch (err) {
+        statusEl.textContent = "Disconnected";
+        statusEl.className = "text-red-400 font-semibold";
+        document.getElementById("mcqContainer").innerHTML =
+          `<div class="pdf-card p-8 border-red-300 bg-red-50 text-red-800">
+            <h3 class="font-bold text-lg mb-2">Could not connect to PostgreSQL</h3>
+            <p class="text-sm mb-2">${err.message}</p>
+            <p class="text-xs text-red-700">Check your <code>.env</code> file password and make sure PostgreSQL service is running.</p>
+          </div>`;
+      }
+    }
+
+    function populateSubjects() {
+      const subjects = [...new Set(catalog.map(r => r.subject))];
+      const sel = document.getElementById("subjectSelect");
+      sel.innerHTML = subjects.map(s => `<option value="${s}">${s}</option>`).join("");
+      sel.onchange = () => populateBooks(sel.value);
+      if (subjects.length) populateBooks(subjects[0]);
+    }
+
+    function populateBooks(subject) {
+      const books = [...new Set(catalog.filter(r => r.subject === subject).map(r => r.book_title))];
+      const sel = document.getElementById("bookSelect");
+      sel.innerHTML = books.map(b => `<option value="${b}">${b}</option>`).join("");
+      sel.onchange = () => renderChapters(subject, sel.value);
+      if (books.length) renderChapters(subject, books[0]);
+    }
+
+    function renderChapters(subject, book) {
+      const chapters = catalog.filter(r => r.subject === subject && r.book_title === book);
+      const list = document.getElementById("chapterList");
+      list.innerHTML = chapters.map(ch => {
+        const isActive = (current.subject === subject && current.book_title === book && current.chapter_number === ch.chapter_number);
+        const pct = ch.total_mcqs ? Math.round((ch.verified_count / ch.total_mcqs) * 100) : 0;
+        return `
+          <button onclick="selectChapter('${escapeAttr(subject)}','${escapeAttr(book)}','${escapeAttr(ch.chapter_number)}','${escapeAttr(ch.chapter_name)}',1)"
+            class="w-full text-left p-2.5 rounded-lg border transition ${isActive ? 'bg-blue-50 border-[#155EEF] text-blue-950' : 'bg-white border-slate-200 hover:bg-slate-50'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-[#155EEF]">Ch ${ch.chapter_number}</span>
+              <span class="text-[11px] font-medium text-slate-500">
+                <span class="text-emerald-700 font-semibold">${ch.verified_count}✓</span> /
+                <span class="text-red-600 font-semibold">${ch.flagged_count}✕</span> /
+                ${ch.total_mcqs}
+              </span>
+            </div>
+            <div class="text-sm font-medium text-slate-800 truncate mt-0.5">${ch.chapter_name}</div>
+            <div class="mt-1.5 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+              <div class="bg-emerald-500 h-1.5" style="width:${pct}%"></div>
+            </div>
+          </button>`;
+      }).join("");
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/'/g, "\'");
+    }
+
+    function updateChapterStatsUI(stats) {
+      const bar = document.getElementById("chapterStatsBar");
+      bar.classList.remove("hidden");
+      document.getElementById("chTotal").textContent = stats.total;
+      document.getElementById("chVerified").textContent = stats.verified;
+      document.getElementById("chFlagged").textContent = stats.flagged;
+      document.getElementById("chPending").textContent = stats.pending;
+
+      const item = catalog.find(r => r.subject === current.subject && r.book_title === current.book_title && r.chapter_number === current.chapter_number);
+      if (item) {
+        item.verified_count = stats.verified;
+        item.flagged_count = stats.flagged;
+        renderChapters(current.subject, current.book_title);
+      }
+    }
+
+    async function selectChapter(subject, book, chNum, chName, page = 1) {
+      current = { subject, book_title: book, chapter_number: chNum, chapter_name: chName, page };
+      localStorage.setItem("medeng_last_pos", JSON.stringify(current));
+      renderChapters(subject, book);
+
+      document.getElementById("headerMeta").textContent = `${subject}  •  ${book}  •  Chapter ${chNum}`;
+      document.getElementById("headerTitle").textContent = chName;
+      document.getElementById("mcqContainer").innerHTML = `<div class="pdf-card p-10 text-center text-slate-500">Loading MCQs from database...</div>`;
+
+      const params = new URLSearchParams({ subject, book_title: book, chapter_number: chNum, page, per_page: 25 });
+      const res = await fetch("/api/mcqs?" + params.toString());
+      const json = await res.json();
+      if (!json.ok) {
+        document.getElementById("mcqContainer").innerHTML = `<div class="pdf-card p-6 text-red-700">${json.error}</div>`;
+        return;
+      }
+
+      if (json.stats) updateChapterStatsUI(json.stats);
+      renderMcqs(json.data, json.pagination);
+      renderPagination(json.pagination);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderMcqs(mcqs, pag) {
+      const container = document.getElementById("mcqContainer");
+      if (!mcqs.length) {
+        container.innerHTML = `<div class="pdf-card p-8 text-center text-slate-500">No MCQs found in this chapter.</div>`;
+        return;
+      }
+
+      container.innerHTML = mcqs.map((q, idx) => {
+        const serial = (pag.page - 1) * pag.per_page + idx + 1;
+        const st = (q.review_status || "Pending").toLowerCase();
+        const isVerified = (st === "verified" || st === "approved" || st === "correct");
+        const isFlagged = (st === "flagged" || st === "incorrect" || st === "needs_review");
+
+        const cardStateClass = isVerified ? "card-verified" : isFlagged ? "card-flagged" : "";
+        const statusBadge = isVerified
+          ? `<span class="badge bg-emerald-600 text-white">✓ CORRECT / DONE</span>`
+          : isFlagged
+            ? `<span class="badge bg-red-600 text-white">✕ FLAGGED ERROR</span>`
+            : `<span class="badge bg-slate-200 text-slate-700">Pending</span>`;
+
+        const corr = (q.correct_option || "").trim().toUpperCase();
+        const opts = [
+          { key: "A", val: q.option_a },
+          { key: "B", val: q.option_b },
+          { key: "C", val: q.option_c },
+          { key: "D", val: q.option_d },
+        ];
+
+        const btnOkClass = isVerified
+          ? "px-5 py-2 rounded-full text-xs font-extrabold transition-all duration-200 shadow-lg bg-emerald-700 text-white ring-4 ring-emerald-300 scale-105"
+          : "px-4 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 bg-white border-2 border-emerald-600 text-emerald-700 hover:bg-emerald-50";
+
+        const btnFlClass = isFlagged
+          ? "px-5 py-2 rounded-full text-xs font-extrabold transition-all duration-200 shadow-lg bg-red-700 text-white ring-4 ring-red-300 scale-105"
+          : "px-4 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 bg-white border-2 border-red-600 text-red-700 hover:bg-red-50";
+
+        return `
+          <article class="pdf-card p-6 ${cardStateClass}" id="card-${q.question_id}">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-300/60">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="bg-[#071426] text-white text-xs font-bold px-2.5 py-1 rounded">Q${serial}</span>
+                <span class="text-xs font-mono text-slate-500">${q.question_id}</span>
+                <span class="badge bg-blue-50 text-blue-700">${q.topic || "General"}</span>
+                <span class="badge bg-amber-50 text-amber-800">${q.difficulty || "Medium"}</span>
+                ${q.source_page ? `<span class="text-xs text-slate-500">Page ${q.source_page}</span>` : ""}
+              </div>
+              <div id="badge-${q.question_id}">${statusBadge}</div>
+            </div>
+
+            <p class="text-[17px] leading-relaxed font-medium text-slate-900 mb-4">${q.question_text}</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 mb-4">
+              ${opts.map(o => `
+                <div class="px-3.5 py-2.5 rounded-lg text-sm flex items-start gap-2 ${corr === o.key ? 'opt-correct' : 'opt-normal'}">
+                  <span class="font-bold shrink-0">${o.key}.</span>
+                  <span>${o.val || ""}</span>
+                </div>
+              `).join("")}
+            </div>
+
+            ${q.explanation ? `
+              <div class="bg-white/85 border border-slate-200 rounded-lg p-3.5 text-sm text-slate-700 mb-4">
+                <strong class="text-slate-900">Explanation:</strong> ${q.explanation}
+              </div>` : ""}
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <div class="text-xs text-slate-600">
+                Correct Option: <strong class="text-emerald-700">${corr}</strong> (${q.correct_answer || ""})
+              </div>
+              <div class="flex items-center gap-2.5">
+                <button id="btn-ok-${q.question_id}" onclick="markReview('${q.question_id}','Verified')" class="${btnOkClass}">
+                  ${isVerified ? '✓ DONE (VERIFIED)' : '✓ Mark Correct'}
+                </button>
+                <button id="btn-fl-${q.question_id}" onclick="markReview('${q.question_id}','Flagged')" class="${btnFlClass}">
+                  ${isFlagged ? '✕ FLAGGED ERROR' : '✕ Flag Error'}
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderPagination(pag) {
+      const html = `
+        <button ${pag.page <= 1 ? "disabled" : ""} onclick="selectChapter('${escapeAttr(current.subject)}','${escapeAttr(current.book_title)}','${escapeAttr(current.chapter_number)}','${escapeAttr(current.chapter_name)}',${pag.page - 1})"
+          class="px-3 py-1.5 rounded-lg border text-sm font-medium bg-white disabled:opacity-40 hover:bg-slate-50">Prev</button>
+        <span class="text-xs font-semibold text-slate-600">Page ${pag.page} / ${pag.total_pages} (${pag.total} MCQs)</span>
+        <button ${pag.page >= pag.total_pages ? "disabled" : ""} onclick="selectChapter('${escapeAttr(current.subject)}','${escapeAttr(current.book_title)}','${escapeAttr(current.chapter_number)}','${escapeAttr(current.chapter_name)}',${pag.page + 1})"
+          class="px-3 py-1.5 rounded-lg border text-sm font-medium bg-white disabled:opacity-40 hover:bg-slate-50">Next</button>
+      `;
+      document.getElementById("paginationTop").innerHTML = html;
+      document.getElementById("paginationBottom").innerHTML = html;
+    }
+
+    async function markReview(qid, status, subj = current.subject, book = current.book_title, chNum = current.chapter_number, fromFalseView = false) {
+      const res = await fetch("/api/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question_id: qid,
+          review_status: status,
+          subject: subj,
+          book_title: book,
+          chapter_number: chNum
+        })
+      });
+      const json = await res.json();
+      if (json.ok) {
+        if (fromFalseView) {
+          loadGlobalSummary();
+          loadFalseSection(selectedFalseSubject);
+          return;
+        }
+
+        const card = document.getElementById("card-" + qid);
+        const badge = document.getElementById("badge-" + qid);
+        const btnOk = document.getElementById("btn-ok-" + qid);
+        const btnFl = document.getElementById("btn-fl-" + qid);
+
+        if (card) {
+          card.classList.remove("card-verified", "card-flagged", "animate-pop");
+          void card.offsetWidth; // trigger reflow for animation
+          card.classList.add("animate-pop");
+
+          if (status === "Verified") {
+            card.classList.add("card-verified");
+            badge.innerHTML = `<span class="badge bg-emerald-600 text-white animate-pop">✓ CORRECT / DONE</span>`;
+            btnOk.textContent = "✓ DONE (VERIFIED)";
+            btnOk.className = "px-5 py-2 rounded-full text-xs font-extrabold transition-all duration-200 shadow-lg bg-emerald-700 text-white ring-4 ring-emerald-300 scale-105 animate-pop";
+            btnFl.textContent = "✕ Flag Error";
+            btnFl.className = "px-4 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 bg-white border-2 border-red-600 text-red-700 hover:bg-red-50";
+          } else {
+            card.classList.add("card-flagged");
+            badge.innerHTML = `<span class="badge bg-red-600 text-white animate-pop">✕ FLAGGED ERROR</span>`;
+            btnFl.textContent = "✕ FLAGGED ERROR";
+            btnFl.className = "px-5 py-2 rounded-full text-xs font-extrabold transition-all duration-200 shadow-lg bg-red-700 text-white ring-4 ring-red-300 scale-105 animate-pop";
+            btnOk.textContent = "✓ Mark Correct";
+            btnOk.className = "px-4 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 bg-white border-2 border-emerald-600 text-emerald-700 hover:bg-emerald-50";
+          }
+        }
+
+        if (json.stats) updateChapterStatsUI(json.stats);
+        loadGlobalSummary();
+      } else {
+        alert("Failed to save review: " + json.error);
+      }
+    }
+
+    async function loadFalseSection(subjectFilter = "") {
+      selectedFalseSubject = subjectFilter;
+      const tabsEl = document.getElementById("falseSubjectTabs");
+      const contentEl = document.getElementById("falseContent");
+      contentEl.innerHTML = `<div class="pdf-card p-10 text-center text-slate-500">Loading flagged MCQs from PostgreSQL...</div>`;
+
+      const qs = subjectFilter ? `?subject=${encodeURIComponent(subjectFilter)}` : "";
+      const res = await fetch("/api/flagged" + qs);
+      const json = await res.json();
+
+      if (!json.ok) {
+        contentEl.innerHTML = `<div class="pdf-card p-6 text-red-700">${json.error}</div>`;
+        return;
+      }
+
+      const totalAll = (json.subject_counts || []).reduce((acc, r) => acc + r.flagged_count, 0);
+      const tabs = [
+        `<button onclick="loadFalseSection('')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition ${subjectFilter === '' ? 'bg-red-700 text-white border-red-700' : 'bg-white text-slate-700 border-slate-300 hover:bg-red-50'}">All Subjects (${totalAll})</button>`
+      ];
+      for (const sc of (json.subject_counts || [])) {
+        const active = subjectFilter === sc.subject;
+        tabs.push(
+          `<button onclick="loadFalseSection('${escapeAttr(sc.subject)}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border transition ${active ? 'bg-red-700 text-white border-red-700' : 'bg-white text-slate-700 border-slate-300 hover:bg-red-50'}">False ${sc.subject} (${sc.flagged_count})</button>`
+        );
+      }
+      tabsEl.innerHTML = tabs.join("");
+
+      if (!json.data.length) {
+        contentEl.innerHTML = `<div class="pdf-card p-10 text-center text-emerald-700 font-semibold">🎉 No false / flagged MCQs found! Counter is 0.</div>`;
+        return;
+      }
+
+      const groups = {};
+      for (const r of json.data) {
+        const key = `${r.subject}|||${r.book_title}|||${r.chapter_number}|||${r.chapter_name}`;
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(r);
+      }
+
+      const sectionsHtml = Object.entries(groups).map(([key, items]) => {
+        const [subj, book, chNum, chName] = key.split("|||");
+        return `
+          <section class="pdf-card overflow-hidden border-red-200">
+            <div class="bg-red-50 px-5 py-3.5 border-b border-red-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-bold uppercase tracking-wider text-red-700">${subj}  •  ${book}</span>
+                <h3 class="text-lg font-bold text-slate-900">Chapter ${chNum}: ${chName}</h3>
+              </div>
+              <span class="bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full">${items.length} False MCQs</span>
+            </div>
+            <div class="divide-y divide-red-100">
+              ${items.map((q, i) => `
+                <div class="p-5 bg-white hover:bg-red-50/30 transition">
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="bg-red-700 text-white text-xs font-bold px-2 py-0.5 rounded">#${i + 1}</span>
+                      <span class="text-xs font-mono text-slate-500">${q.question_id}</span>
+                      ${q.topic ? `<span class="badge bg-blue-50 text-blue-700">${q.topic}</span>` : ""}
+                      ${q.source_page ? `<span class="text-xs text-slate-400">Page ${q.source_page}</span>` : ""}
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <button onclick="markReview('${q.question_id}','Verified','${escapeAttr(q.subject)}','${escapeAttr(q.book_title)}','${escapeAttr(q.chapter_number)}',true)"
+                        class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition shadow">
+                        ✓ Move to Verified
+                      </button>
+                    </div>
+                  </div>
+                  <p class="text-[16px] font-medium text-slate-900 mb-3">${q.question_text}</p>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm mb-2">
+                    <div class="px-3 py-1.5 rounded border ${(q.correct_option||'').toUpperCase()==='A' ? 'opt-correct' : 'opt-normal'}"><strong>A.</strong> ${q.option_a||''}</div>
+                    <div class="px-3 py-1.5 rounded border ${(q.correct_option||'').toUpperCase()==='B' ? 'opt-correct' : 'opt-normal'}"><strong>B.</strong> ${q.option_b||''}</div>
+                    <div class="px-3 py-1.5 rounded border ${(q.correct_option||'').toUpperCase()==='C' ? 'opt-correct' : 'opt-normal'}"><strong>C.</strong> ${q.option_c||''}</div>
+                    <div class="px-3 py-1.5 rounded border ${(q.correct_option||'').toUpperCase()==='D' ? 'opt-correct' : 'opt-normal'}"><strong>D.</strong> ${q.option_d||''}</div>
+                  </div>
+                  ${q.explanation ? `<p class="text-xs text-slate-600 mt-2"><strong>Explanation:</strong> ${q.explanation}</p>` : ""}
+                </div>
+              `).join("")}
+            </div>
+          </section>
+        `;
+      }).join("");
+
+      contentEl.innerHTML = sectionsHtml;
+    }
+
+    function resumeLast() {
+      const raw = localStorage.getItem("medeng_last_pos");
+      if (!raw) return alert("No saved reading position yet.");
+      const pos = JSON.parse(raw);
+      switchView("review");
+      document.getElementById("subjectSelect").value = pos.subject;
+      populateBooks(pos.subject);
+      document.getElementById("bookSelect").value = pos.book_title;
+      selectChapter(pos.subject, pos.book_title, pos.chapter_number, pos.chapter_name, pos.page);
+    }
+
+    loadCatalog();
+  </script>
+</body>
+</html>
